@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>สแกนใบข้าว + ประเมินไนโตรเจน</title>
+<style>
+  body { font-family: sans-serif; text-align: center; padding: 20px; }
+  video { width: 100%; max-width: 400px; border: 1px solid #ccc; border-radius: 8px; }
+  #result { margin-top: 20px; font-size: 1.2em; font-weight: bold; white-space: pre-line; }
+  #canvas { display: none; }
+</style>
+</head>
+<body>
+
+<h2>สแกนใบข้าวแบบเรียลไทม์</h2>
+<video id="video" autoplay playsinline></video>
+<canvas id="canvas"></canvas>
+<p id="result">กำลังวัดสี...</p>
+
+<script>
+const video = document.getElementById('video');
+const canvas = document.getElementById('canvas');
+const ctx = canvas.getContext('2d');
+const result = document.getElementById('result');
+
+// เปิดกล้องหลัง
+navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } })
+.then(stream => video.srcObject = stream)
+.catch(err => result.innerText = "ไม่สามารถเปิดกล้อง: " + err);
+
+// ฟังก์ชันวัดสี + ประเมินไนโตรเจน + แนะนำปุ๋ย
+function scanLeaf() {
+  ctx.drawImage(video, 0, 0, 200, 200); // วาดภาพลง canvas ขนาดเล็กเพื่อประมวลผล
+  let data = ctx.getImageData(100, 100, 1, 1).data; // อ่านสีจุดกลาง
+  let r = data[0], g = data[1], b = data[2];
+
+  // ประเมินระดับไนโตรเจน
+  let nitrogen = "";
+  let fertilizer = "";
+
+  if(g >= 200) {
+    nitrogen = "สูง ✅ (ไนโตรเจนเพียงพอ)";
+    fertilizer = "ไม่ต้องใส่ปุ๋ย";
+    result.style.color = "green";
+  } else if(g >= 150) {
+    nitrogen = "ปานกลาง ⚠️ (ควรใส่ปุ๋ยบางส่วน)";
+    fertilizer = "แนะนำใส่ยูเรีย 10–20 g/ตร.ม.";
+    result.style.color = "orange";
+  } else {
+    nitrogen = "ต่ำ ❌ (ควรใส่ปุ๋ยด่วน)";
+    fertilizer = "แนะนำใส่ยูเรีย 20–30 g/ตร.ม.";
+    result.style.color = "red";
+  }
+
+  // แสดงผลบนหน้าจอทันที
+  result.innerText = 
+    `📌 ค่าสีใบข้าว (RGB):\nR: ${r}  G: ${g}  B: ${b}\n\n` +
+    `🌱 ระดับไนโตรเจน: ${nitrogen}\n` +
+    `💧 ปริมาณปุ๋ยแนะนำ: ${fertilizer}`;
+}
+
+// สแกนทุก 500 ms เพื่อให้เหมือน Google Lens
+setInterval(scanLeaf, 500);
+</script>
+
+</body>
+</html>
